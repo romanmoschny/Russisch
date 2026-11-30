@@ -1937,9 +1937,10 @@ function pickWordDistractors(correct,words,n){
   return top.slice(0,n).map(function(x){return x.v;});
 }
 // Build the full item bank from every course: vocab, adj, verbs (+conjugations), sentences (cloze)
-function dqBank(){
+function dqBank(all){
   var vocabItems=[],sentItems=[];
   COURSES.forEach(function(co){
+    if(!all&&!courseComplete(co))return;
     co.vocab.forEach(function(v){
       if(v.ar&&v.de)vocabItems.push({kind:'vocab',fq:v.fq,ar:v.ar,de:v.de,day:co.day,pl:(v.pl&&v.pl!=='--')?v.pl:''});
     });
@@ -2280,7 +2281,7 @@ function renderDQIntro(){
     h+='<div style="color:rgba(255,255,255,.8);font-size:.8rem;margin-bottom:12px">Alle '+sv.baseTotal+' Eintr\u00e4ge erledigt. Das SRS plant die Wiederholungen automatisch.</div>';
     h+='<button class="qbtn" style="color:'+bg+';width:100%" onclick="dqStart()">Trotzdem weiter\u00fcben</button>';
   } else {
-    h+='<div style="color:#fff;font-size:1.05rem;font-weight:700;margin-bottom:4px">Tages-Quiz \u00b7 110 Eintr\u00e4ge</div>';
+    h+='<div style="color:#fff;font-size:1.05rem;font-weight:700;margin-bottom:4px">Tages-Quiz \u00b7 110 Eintr\u00e4ge</div><div style="color:rgba(255,255,255,.82);font-size:.78rem;margin-bottom:6px">Nur aus abgeschlossenen Lektionen: '+COURSES.filter(courseComplete).length+' von '+COURSES.length+'</div>';
     h+='<div style="color:rgba(255,255,255,.82);font-size:.8rem;margin-bottom:12px">80 W\u00f6rter (die H\u00e4lfte als freie Abfrage, min. 25 Adjektive) \u00b7 18 L\u00fcckentexte \u00b7 12 Satzbau \u00b7 in Bl\u00f6cken von 20</div>';
     h+='<button class="qbtn" style="color:'+bg+';width:100%" onclick="dqStart()">Starten \u2192</button>';
   }
@@ -2292,7 +2293,7 @@ function renderDQIntro(){
   h+='<div style="font-size:.68rem;color:var(--mu);margin-top:14px">Insgesamt '+st.total+' Eintr\u00e4ge im SRS \u00b7 '+st.futW+' W\u00f6rter sind geplant und noch nicht f\u00e4llig</div>';
   document.getElementById('dailyQuizView').innerHTML=h;
 }
-function dqStart(){dqIntro=false;dqBuild();renderDQ();window.scrollTo(0,0);}
+function dqStart(){if(!dqBank().vocab.length){alert('Das Tages-Quiz nutzt nur abgeschlossene Lektionen. Schlie\u00dfe zuerst eine Lektion ab (alle Abschnitte abgehakt).');return;}dqIntro=false;dqBuild();renderDQ();window.scrollTo(0,0);}
 function dqGotoCourse(ix){if(ix<0)return;dqActive=false;dqIntro=true;
   document.getElementById('dailyQuizView').style.display='none';
   document.getElementById('dailyQuizView').innerHTML='';
@@ -3446,7 +3447,7 @@ function rvPick(items,n){
 }
 function rvBuild(){
   var lo=C.day-4,hi=C.day;
-  var bank=dqBank();
+  var bank=dqBank(true);
   var inR=function(x){return x.day>=lo&&x.day<=hi;};
   var words=bank.vocab.filter(function(x){return inR(x)&&x.kind!=='conj'&&x.kind!=='phrase'&&x.kind!=='adjf';});
   var conj=bank.vocab.filter(function(x){return inR(x)&&x.kind==='conj';});
